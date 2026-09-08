@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a7a5e">
+<title>Italiano Mio</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<style>
+  :root{
+    --bg:#f4f6f5;
+    --card:#ffffff;
+    --text:#1c2622;
+    --muted:#6b7a74;
+    --accent:#1a7a5e;
+    --accent-light:#e4f3ee;
+    --danger:#c0392b;
+    --border:#e1e6e4;
+    --shadow:0 2px 10px rgba(0,0,0,0.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161a;
+      --card:#1b2126;
+      --text:#eef1f0;
+      --muted:#93a19b;
+      --accent:#3ecf9a;
+      --accent-light:#173229;
+      --danger:#ff6b5b;
+      --border:#2a3238;
+      --shadow:0 2px 10px rgba(0,0,0,0.3);
+    }
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding-bottom:76px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  header{
+    padding:18px 20px 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  header h1{
+    font-size:20px;
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  header h1 .flag{font-size:22px;}
+  main{padding:0 16px 20px;max-width:560px;margin:0 auto;}
+  .screen{display:none;animation:fade .18s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:16px;
+    box-shadow:var(--shadow);
+    margin-bottom:14px;
+  }
+  label{
+    display:block;
+    font-size:13px;
+    color:var(--muted);
+    margin:10px 0 4px;
+  }
+  input[type=text], textarea, select{
+    width:100%;
+    padding:11px 12px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--text);
+    font-size:16px;
+    font-family:inherit;
+  }
+  textarea{resize:vertical;min-height:54px;}
+  button{
+    font-family:inherit;
+    cursor:pointer;
+    border:none;
+  }
+  .btn{
+    background:var(--accent);
+    color:#fff;
+    padding:12px 16px;
+    border-radius:10px;
+    font-size:15px;
+    font-weight:600;
+    width:100%;
+  }
+  .btn:disabled{opacity:.6;}
+  .btn.secondary{
+    background:var(--accent-light);
+    color:var(--accent);
+  }
+  .btn.ghost{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--border);
+  }
+  .btn.small{width:auto;padding:8px 14px;font-size:13px;}
+  .row{display:flex;gap:10px;}
+  .row > *{flex:1;}
+
+  .word-it{font-size:18px;font-weight:700;}
+  .word-fr{color:var(--accent);font-weight:600;font-size:15px;}
+  .example{
+    margin-top:8px;
+    padding:10px 12px;
+    background:var(--accent-light);
+    border-radius:10px;
+    font-size:13.5px;
+    color:var(--text);
+    line-height:1.4;
+  }
+  .example .fr{color:var(--muted);display:block;margin-top:3px;}
+  .word-item{position:relative;}
+  .word-item .actions{
+    position:absolute;top:14px;right:14px;
+    display:flex;gap:6px;
+  }
+  .icon-btn{
+    background:transparent;
+    color:var(--muted);
+    font-size:17px;
+    padding:4px 6px;
+    border-radius:8px;
+  }
+  .icon-btn:active{background:var(--border);}
+
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    padding:40px 20px;
+    font-size:14px;
+  }
+  .empty .big{font-size:36px;display:block;margin-bottom:10px;}
+
+  .searchbar{
+    display:flex;gap:8px;margin-bottom:14px;
+  }
+
+  .status{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:6px;
+    min-height:16px;
+  }
+  .status.err{color:var(--danger);}
+  .status.ok{color:var(--accent);}
+
+  nav.tabbar{
+    position:fixed;bottom:0;left:0;right:0;
+    display:flex;
+    background:var(--card);
+    border-top:1px solid var(--border);
+    padding:6px 0 max(6px, env(safe-area-inset-bottom));
+    z-index:10;
+  }
+  nav.tabbar button{
+    flex:1;background:none;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:11px;padding:6px 0;
+  }
+  nav.tabbar button.active{color:var(--accent);}
+  nav.tabbar .ic{font-size:20px;}
+
+  .stat-row{display:flex;gap:10px;margin-bottom:14px;}
+  .stat{
+    flex:1;background:var(--card);border:1px solid var(--border);
+    border-radius:14px;padding:12px;text-align:center;
+  }
+  .stat b{display:block;font-size:20px;color:var(--accent);}
+  .stat span{font-size:11px;color:var(--muted);}
+
+  /* Quiz */
+  .quiz-mode-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+  .flashcard{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:18px;
+    min-height:220px;
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;
+    padding:24px;text-align:center;
+    box-shadow:var(--shadow);
+    margin-bottom:16px;
+  }
+  .flashcard .prompt{font-size:26px;font-weight:700;}
+  .flashcard .sub{margin-top:10px;color:var(--accent);font-size:18px;font-weight:600;}
+  .flashcard .ex{margin-top:14px;font-size:13.5px;color:var(--muted);line-height:1.4;}
+  .qcm-opt{
+    display:block;width:100%;text-align:left;
+    background:var(--card);border:1px solid var(--border);
+    border-radius:12px;padding:13px 14px;margin-bottom:10px;
+    font-size:15px;color:var(--text);
+  }
+  .qcm-opt.correct{background:var(--accent-light);border-color:var(--accent);color:var(--accent);}
+  .qcm-opt.wrong{background:#fdeceb;border-color:var(--danger);color:var(--danger);}
+  .progressbar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:16px;}
+  .progressbar > div{height:100%;background:var(--accent);width:0%;transition:width .2s;}
+  .quiz-result{text-align:center;padding:30px 10px;}
+  .quiz-result .score{font-size:42px;font-weight:800;color:var(--accent);}
+
+  /* Chat IA */
+  .chat-level-pick{
+    flex:1;display:flex;gap:6px;background:var(--card);
+    border:1px solid var(--border);border-radius:10px;padding:4px;
+  }
+  .lvl-btn{
+    flex:1;background:none;color:var(--muted);
+    font-size:12px;padding:7px 4px;border-radius:8px;
+  }
+  .lvl-btn.active{background:var(--accent);color:#fff;}
+  .chat-box{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:14px;min-height:300px;max-height:52vh;overflow-y:auto;
+    display:flex;flex-direction:column;gap:10px;
+    box-shadow:var(--shadow);
+  }
+  .msg{
+    max-width:82%;padding:10px 13px;border-radius:14px;font-size:14.5px;line-height:1.45;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .msg.ai{
+    background:var(--accent-light);color:var(--text);
+    align-self:flex-start;border-bottom-left-radius:4px;
+  }
+  .msg.user{
+    background:var(--accent);color:#fff;
+    align-self:flex-end;border-bottom-right-radius:4px;
+  }
+  .msg.pending{opacity:.6;font-style:italic;}
+  .chat-input-row{display:flex;gap:8px;margin-top:12px;}
+  .chat-input-row input{flex:1;}
+  .chat-input-row button{width:52px;flex:none;padding:0;font-size:18px;}
+  .chat-empty{
+    text-align:center;color:var(--muted);font-size:13px;padding:30px 10px;
+  }
+
+  .toast{
+    position:fixed;bottom:86px;left:50%;transform:translateX(-50%);
+    background:var(--text);color:var(--bg);
+    padding:10px 16px;border-radius:20px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .25s;
+    z-index:20;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="flag">🇮🇹</span> Italiano Mio</h1>
+</header>
+
+<main>
+
+  <!-- RECHERCHE -->
+  <section id="screen-add" class="screen active">
+    <div class="card">
+      <label for="in-it">Tape un mot ou une expression en italien</label>
+      <div class="row">
+        <input type="text" id="in-it" placeholder="es. sebbene" autocomplete="off" autocapitalize="off">
+      </div>
+      <div class="status" id="add-status"></div>
+      <button class="btn" id="btn-lookup" style="margin-top:10px;">🔍 Traduire</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);text-align:center;">
+      La traduction utilise un service gratuit en ligne — connexion internet requise.
+    </p>
+  </section>
+
+  <!-- RESULTAT -->
+  <section id="screen-result" class="screen">
+    <div class="card">
+      <button class="btn ghost small" id="btn-back-search" style="margin-bottom:12px;">← Nouvelle recherche</button>
+
+      <label for="res-it">Mot italien</label>
+      <input type="text" id="res-it">
+
+      <label for="res-fr">Traduction (français)</label>
+      <textarea id="res-fr"></textarea>
+
+      <label for="res-ex">Exemple de phrase en italien</label>
+      <textarea id="res-ex"></textarea>
+
+      <label for="res-exfr">Traduction de l'exemple</label>
+      <textarea id="res-exfr"></textarea>
+
+      <div class="status" id="res-status"></div>
+
+      <button class="btn" id="btn-save" style="margin-top:6px;">💾 Enregistrer dans mes mots</button>
+    </div>
+  </section>
+
+  <!-- LISTE -->
+  <section id="screen-list" class="screen">
+    <div class="stat-row">
+      <div class="stat"><b id="stat-total">0</b><span>mots</span></div>
+      <div class="stat"><b id="stat-due">0</b><span>à réviser</span></div>
+      <div class="stat"><b id="stat-mastered">0</b><span>maîtrisés</span></div>
+    </div>
+    <div class="searchbar">
+      <input type="text" id="search" placeholder="🔍 Rechercher un mot...">
+    </div>
+    <div id="word-list"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="screen-quiz" class="screen">
+    <div id="quiz-setup" class="card">
+      <p style="margin-top:0;font-weight:600;">Choisis un mode</p>
+      <div class="quiz-mode-pick">
+        <button class="btn secondary small" style="width:100%;padding:12px;" data-mode="flash">🃏 Flashcards</button>
+        <button class="btn secondary small" style="width:100%;padding:12px;" data-mode="qcm">☑️ QCM</button>
+        <button class="btn secondary small" style="width:100%;padding:12px;" data-mode="write">⌨️ Écriture</button>
+        <button class="btn secondary small" style="width:100%;padding:12px;" data-mode="due">⏰ À réviser</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:0;">Il te faut au moins 4 mots pour le QCM.</p>
+    </div>
+    <div id="quiz-play"></div>
+  </section>
+
+  <!-- CHAT IA -->
+  <section id="screen-chat" class="screen">
+    <div class="card" id="chat-setup-card" style="display:none;">
+      <p style="margin-top:0;font-weight:600;">🤖 Assistant de conversation</p>
+      <p style="font-size:13.5px;color:var(--muted);">
+        Discute en italien avec une IA qui corrige tes fautes. Il te faut une clé API gratuite Google Gemini.
+      </p>
+      <ol style="font-size:13px;color:var(--muted);padding-left:18px;line-height:1.6;">
+        <li>Va sur <b>aistudio.google.com/apikey</b> depuis un navigateur</li>
+        <li>Connecte-toi avec un compte Google</li>
+        <li>Clique sur "Create API key" et copie-la</li>
+        <li>Colle-la ci-dessous</li>
+      </ol>
+      <label for="in-apikey">Clé API Gemini</label>
+      <input type="text" id="in-apikey" placeholder="AIza..." autocomplete="off" autocapitalize="off">
+      <div class="status" id="apikey-status"></div>
+      <button class="btn" id="btn-save-key" style="margin-top:8px;">Enregistrer la clé</button>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:0;">
+        Ta clé reste uniquement sur ton téléphone (stockage local), elle n'est envoyée qu'à Google pour la conversation.
+      </p>
+    </div>
+
+    <div id="chat-active" style="display:none;">
+      <div class="row" style="margin-bottom:10px;">
+        <div class="chat-level-pick" id="chat-level-pick">
+          <button class="lvl-btn" data-lvl="debutant">Débutant</button>
+          <button class="lvl-btn active" data-lvl="intermediaire">Intermédiaire</button>
+          <button class="lvl-btn" data-lvl="avance">Avancé</button>
+        </div>
+        <button class="icon-btn" id="btn-chat-settings" title="Changer la clé">⚙️</button>
+      </div>
+      <div class="chat-box" id="chat-box"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Écris en italien (ou en français)..." autocomplete="off" autocapitalize="off">
+        <button class="btn small" id="btn-chat-send">➤</button>
+      </div>
+      <button class="btn ghost small" id="btn-chat-reset" style="margin-top:10px;">🔄 Nouvelle conversation</button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabbar">
+  <button data-screen="add" class="active"><span class="ic">➕</span>Ajouter</button>
+  <button data-screen="list"><span class="ic">📚</span>Mes mots</button>
+  <button data-screen="quiz"><span class="ic">🎯</span>Quiz</button>
+  <button data-screen="chat"><span class="ic">🤖</span>Discuter</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Stockage ---------- */
+const STORE_KEY = "italiano_mio_words_v1";
+
+function loadWords(){
+  try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch(e){ return []; }
+}
+function saveWords(words){
+  localStorage.setItem(STORE_KEY, JSON.stringify(words));
+}
+let words = loadWords();
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* Leitner-like SRS : box 0..5, higher = more mastered.
+   due date computed from box using increasing intervals. */
+const BOX_INTERVALS_DAYS = [0, 1, 2, 4, 8, 16]; // box index -> days until due
+function isDue(w){
+  const box = w.box || 0;
+  if(box >= BOX_INTERVALS_DAYS.length) return false;
+  const last = w.lastReview || 0;
+  const dueAt = last + BOX_INTERVALS_DAYS[box]*24*3600*1000;
+  return Date.now() >= dueAt;
+}
+
+/* ---------- Navigation ---------- */
+const screens = {
+  add: document.getElementById('screen-add'),
+  result: document.getElementById('screen-result'),
+  list: document.getElementById('screen-list'),
+  quiz: document.getElementById('screen-quiz'),
+  chat: document.getElementById('screen-chat'),
+};
+document.querySelectorAll('nav.tabbar button').forEach(btn=>{
+  btn.addEventListener('click', ()=> goTo(btn.dataset.screen));
+});
+function goTo(name){
+  Object.entries(screens).forEach(([k,el])=> el.classList.toggle('active', k===name));
+  document.querySelectorAll('nav.tabbar button').forEach(b=> b.classList.toggle('active', b.dataset.screen===name));
+  if(name==='list') renderList();
+  if(name==='quiz') resetQuizSetup();
+  if(name==='chat') initChatScreen();
+}
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 1800);
+}
+
+/* ---------- Recherche + traduction auto ---------- */
+const inIt = document.getElementById('in-it');
+const addStatus = document.getElementById('add-status');
+const resIt = document.getElementById('res-it');
+const resFr = document.getElementById('res-fr');
+const resEx = document.getElementById('res-ex');
+const resExFr = document.getElementById('res-exfr');
+const resStatus = document.getElementById('res-status');
+
+// Petit dictionnaire de secours pour les mots très courants,
+// que l'API de traduction rend parfois mal (ex. "ciao" -> "ciao").
+const MINI_DICT = {
+  "ciao": "salut / bonjour",
+  "grazie": "merci",
+  "prego": "je t'en prie",
+  "si": "oui",
+  "sì": "oui",
+  "no": "non",
+  "buongiorno": "bonjour",
+  "buonasera": "bonsoir",
+  "buonanotte": "bonne nuit",
+  "arrivederci": "au revoir",
+  "per favore": "s'il te plaît",
+  "scusa": "pardon / excuse-moi",
+  "scusi": "pardon / excusez-moi",
+  "bene": "bien",
+  "amore": "amour",
+  "casa": "maison",
+  "acqua": "eau",
+  "tempo": "temps",
+  "giorno": "jour",
+  "notte": "nuit",
+  "amico": "ami",
+  "amica": "amie",
+  "famiglia": "famille",
+  "lavoro": "travail",
+  "sebbene": "bien que"
+};
+
+async function translateText(text, from, to){
+  from = from || 'it';
+  to = to || 'fr';
+  const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + from + '|' + to;
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('Réseau indisponible');
+  const data = await res.json();
+  const translated = (data && data.responseData) ? data.responseData.translatedText : null;
+  if(!translated) throw new Error('Pas de traduction trouvée');
+  // Le service gratuit renvoie parfois un message d'avertissement de quota
+  // au lieu d'une vraie erreur, à la place de la traduction.
+  const lower = translated.toLowerCase();
+  if(lower.indexOf('mymemory warning') !== -1 || lower.indexOf('query length limit') !== -1 || lower.indexOf('invalid') !== -1){
+    throw new Error('Quota du service de traduction atteint');
+  }
+  return translated;
+}
+
+async function translateWord(word){
+  const key = word.trim().toLowerCase();
+  if(MINI_DICT[key]) return { text: MINI_DICT[key], guessed:false };
+
+  const translated = await translateText(word, 'it', 'fr');
+  const noop = translated.trim().toLowerCase() === key && key.indexOf(' ')===-1;
+  return { text: translated, guessed: noop };
+}
+
+// Quelques exemples de phrases toutes faites pour donner un contexte,
+// à défaut d'une vraie API d'exemples gratuite et fiable.
+function buildExampleSentence(word){
+  const templates = [
+    `Non capisco bene cosa significhi "${word}" in questa frase.`,
+    `Il professore ha usato la parola "${word}" durante la lezione.`,
+    `Ieri ho letto un articolo dove si parlava di "${word}".`,
+    `Puoi spiegarmi come si usa "${word}" in una frase?`
+  ];
+  return templates[Math.floor(Math.random()*templates.length)];
+}
+
+async function lookupWord(){
+  const word = inIt.value.trim();
+  if(!word){
+    addStatus.textContent = "Écris d'abord un mot italien.";
+    addStatus.className = "status err";
+    return;
+  }
+  addStatus.textContent = "Traduction en cours...";
+  addStatus.className = "status";
+  const btn = document.getElementById('btn-lookup');
+  btn.disabled = true;
+
+  resIt.value = word;
+  resFr.value = '';
+  resEx.value = '';
+  resExFr.value = '';
+  resStatus.textContent = '';
+
+  try{
+    const { text: fr, guessed } = await translateWord(word);
+    resFr.value = fr;
+    resEx.value = buildExampleSentence(word);
+    try{
+      resExFr.value = await translateText(resEx.value, 'it', 'fr');
+    }catch(e){ /* pas grave si ça échoue */ }
+
+    addStatus.textContent = '';
+    inIt.value = '';
+    goTo('result');
+    if(guessed){
+      resStatus.textContent = "La traduction automatique n'est pas sûre pour ce mot, vérifie-la avant d'enregistrer.";
+      resStatus.className = "status err";
+    }
+  }catch(e){
+    addStatus.textContent = "Impossible de traduire (vérifie ta connexion). Tu peux quand même continuer et remplir à la main.";
+    addStatus.className = "status err";
+    goTo('result');
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('btn-lookup').addEventListener('click', lookupWord);
+inIt.addEventListener('keydown', e=>{ if(e.key==='Enter') lookupWord(); });
+
+document.getElementById('btn-back-search').addEventListener('click', ()=> goTo('add'));
+
+document.getElementById('btn-save').addEventListener('click', ()=>{
+  const it = resIt.value.trim();
+  const fr = resFr.value.trim();
+  const ex = resEx.value.trim();
+  const exFr = resExFr.value.trim();
+
+  if(!it || !fr){
+    resStatus.textContent = "Le mot italien et sa traduction sont obligatoires.";
+    resStatus.className = "status err";
+    return;
+  }
+
+  words.unshift({
+    id: uid(),
+    it, fr, ex, exFr,
+    box: 0,
+    lastReview: 0,
+    createdAt: Date.now()
+  });
+  saveWords(words);
+
+  toast(`"${it}" ajouté ✓`);
+  goTo('list');
+});
+
+/* ---------- Liste ---------- */
+const listEl = document.getElementById('word-list');
+document.getElementById('search').addEventListener('input', renderList);
+
+let editingId = null;
+let confirmDeleteId = null;
+
+function renderList(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  document.getElementById('stat-total').textContent = words.length;
+  document.getElementById('stat-due').textContent = words.filter(isDue).length;
+  document.getElementById('stat-mastered').textContent = words.filter(w=>(w.box||0)>=5).length;
+
+  const filtered = words.filter(w =>
+    !q || w.it.toLowerCase().includes(q) || w.fr.toLowerCase().includes(q)
+  );
+
+  if(filtered.length===0){
+    listEl.innerHTML = `<div class="empty"><span class="big">📭</span>${words.length===0 ? "Aucun mot pour l'instant.<br>Ajoute ton premier mot italien !" : "Aucun résultat."}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(w => {
+    if(editingId === w.id){
+      return `
+        <div class="card word-item" data-id="${w.id}">
+          <label>Mot italien</label>
+          <input type="text" class="edit-it" value="${escapeHtml(w.it)}">
+          <label>Traduction</label>
+          <textarea class="edit-fr">${escapeHtml(w.fr)}</textarea>
+          <label>Exemple</label>
+          <textarea class="edit-ex">${escapeHtml(w.ex||'')}</textarea>
+          <label>Traduction de l'exemple</label>
+          <textarea class="edit-exfr">${escapeHtml(w.exFr||'')}</textarea>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn ghost btn-cancel-edit">Annuler</button>
+            <button class="btn btn-save-edit">Enregistrer</button>
+          </div>
+        </div>`;
+    }
+    if(confirmDeleteId === w.id){
+      return `
+        <div class="card word-item" data-id="${w.id}">
+          <div class="word-it">${escapeHtml(w.it)}</div>
+          <div class="word-fr">${escapeHtml(w.fr)}</div>
+          <p style="font-size:13.5px;margin:12px 0 8px;">Supprimer ce mot ?</p>
+          <div class="row">
+            <button class="btn ghost btn-cancel-del">Annuler</button>
+            <button class="btn btn-confirm-del" style="background:var(--danger)">Supprimer</button>
+          </div>
+        </div>`;
+    }
+    return `
+    <div class="card word-item" data-id="${w.id}">
+      <div class="actions">
+        <button class="icon-btn btn-edit" title="Modifier">✏️</button>
+        <button class="icon-btn btn-del" title="Supprimer">🗑️</button>
+      </div>
+      <div class="word-it">${escapeHtml(w.it)}</div>
+      <div class="word-fr">${escapeHtml(w.fr)}</div>
+      ${w.ex ? `<div class="example">${escapeHtml(w.ex)}${w.exFr ? `<span class="fr">${escapeHtml(w.exFr)}</span>` : ''}</div>` : ''}
+    </div>
+  `;
+  }).join('');
+
+  listEl.querySelectorAll('.btn-del').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      confirmDeleteId = e.target.closest('.word-item').dataset.id;
+      editingId = null;
+      renderList();
+    });
+  });
+  listEl.querySelectorAll('.btn-cancel-del').forEach(b=>{
+    b.addEventListener('click', ()=>{ confirmDeleteId = null; renderList(); });
+  });
+  listEl.querySelectorAll('.btn-confirm-del').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const id = e.target.closest('.word-item').dataset.id;
+      words = words.filter(w=>w.id!==id);
+      saveWords(words);
+      confirmDeleteId = null;
+      renderList();
+    });
+  });
+
+  listEl.querySelectorAll('.btn-edit').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      editingId = e.target.closest('.word-item').dataset.id;
+      confirmDeleteId = null;
+      renderList();
+    });
+  });
+  listEl.querySelectorAll('.btn-cancel-edit').forEach(b=>{
+    b.addEventListener('click', ()=>{ editingId = null; renderList(); });
+  });
+  listEl.querySelectorAll('.btn-save-edit').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const card = e.target.closest('.word-item');
+      const id = card.dataset.id;
+      const w = words.find(x=>x.id===id);
+      if(!w) return;
+      const newIt = card.querySelector('.edit-it').value.trim();
+      const newFr = card.querySelector('.edit-fr').value.trim();
+      if(!newIt || !newFr){
+        toast("Le mot et la traduction sont obligatoires");
+        return;
+      }
+      w.it = newIt;
+      w.fr = newFr;
+      w.ex = card.querySelector('.edit-ex').value.trim();
+      w.exFr = card.querySelector('.edit-exfr').value.trim();
+      saveWords(words);
+      editingId = null;
+      renderList();
+    });
+  });
+}
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- Quiz ---------- */
+const quizSetup = document.getElementById('quiz-setup');
+const quizPlay = document.getElementById('quiz-play');
+
+document.querySelectorAll('#quiz-setup [data-mode]').forEach(btn=>{
+  btn.addEventListener('click', ()=> startQuiz(btn.dataset.mode));
+});
+
+function resetQuizSetup(){
+  quizSetup.style.display = 'block';
+  quizPlay.innerHTML = '';
+}
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+let quizState = null;
+
+function startQuiz(mode){
+  let pool = words;
+  if(mode === 'due'){
+    pool = words.filter(isDue);
+    mode = words.length && pool.length ? 'flash' : mode;
+    if(pool.length===0){
+      quizPlay.innerHTML = `<div class="empty"><span class="big">🎉</span>Rien à réviser pour l'instant, bravo !</div>`;
+      quizSetup.style.display='none';
+      return;
+    }
+  }
+  if(words.length === 0){
+    quizPlay.innerHTML = `<div class="empty"><span class="big">📭</span>Ajoute d'abord des mots.</div>`;
+    quizSetup.style.display='none';
+    return;
+  }
+  if(mode === 'qcm' && words.length < 4){
+    toast("Il faut au moins 4 mots pour le QCM");
+    return;
+  }
+
+  quizState = {
+    mode,
+    queue: shuffle(pool.length ? pool : words),
+    index: 0,
+    correct: 0,
+    total: (pool.length ? pool : words).length,
+    revealed: false
+  };
+  quizSetup.style.display = 'none';
+  renderQuiz();
+}
+
+function markResult(w, ok){
+  let box = w.box || 0;
+  box = ok ? Math.min(box+1, 5) : Math.max(box-1, 0);
+  w.box = box;
+  w.lastReview = Date.now();
+  saveWords(words);
+}
+
+function renderQuiz(){
+  const s = quizState;
+  if(!s) return;
+
+  if(s.index >= s.queue.length){
+    const pct = s.total ? Math.round((s.correct/s.total)*100) : 0;
+    quizPlay.innerHTML = `
+      <div class="card quiz-result">
+        <div class="score">${pct}%</div>
+        <p>${s.correct} / ${s.total} bonnes réponses</p>
+        <button class="btn" id="quiz-again">Recommencer</button>
+        <div style="height:8px;"></div>
+        <button class="btn ghost" id="quiz-back">Retour au menu</button>
+      </div>`;
+    document.getElementById('quiz-again').addEventListener('click', ()=> startQuiz(s.mode==='due'?'flash':s.mode));
+    document.getElementById('quiz-back').addEventListener('click', resetQuizSetup);
+    return;
+  }
+
+  const w = s.queue[s.index];
+  const progress = Math.round((s.index/s.queue.length)*100);
+  const progressHtml = `<div class="progressbar"><div style="width:${progress}%"></div></div>`;
+
+  if(s.mode === 'flash'){
+    quizPlay.innerHTML = `
+      ${progressHtml}
+      <div class="flashcard" id="fc">
+        <div class="prompt">${escapeHtml(w.it)}</div>
+        <div class="sub" style="display:${s.revealed?'block':'none'}">${escapeHtml(w.fr)}</div>
+        ${s.revealed && w.ex ? `<div class="ex">${escapeHtml(w.ex)}${w.exFr?`<br><span style="opacity:.7">${escapeHtml(w.exFr)}</span>`:''}</div>` : ''}
+      </div>
+      ${!s.revealed ? `<button class="btn secondary" id="fc-reveal">Afficher la réponse</button>` : `
+        <div class="row">
+          <button class="btn" style="background:var(--danger)" id="fc-no">😵 Je savais pas</button>
+          <button class="btn" id="fc-yes">✅ Je savais</button>
+        </div>`}
+    `;
+    if(!s.revealed){
+      document.getElementById('fc-reveal').addEventListener('click', ()=>{ s.revealed = true; renderQuiz(); });
+    }else{
+      document.getElementById('fc-yes').addEventListener('click', ()=>{ markResult(w,true); s.correct++; nextCard(); });
+      document.getElementById('fc-no').addEventListener('click', ()=>{ markResult(w,false); nextCard(); });
+    }
+  }
+
+  else if(s.mode === 'qcm'){
+    const others = shuffle(words.filter(x=>x.id!==w.id)).slice(0,3).map(x=>x.fr);
+    const options = shuffle([w.fr, ...others]);
+    quizPlay.innerHTML = `
+      ${progressHtml}
+      <div class="flashcard" style="min-height:120px;">
+        <div class="prompt">${escapeHtml(w.it)}</div>
+      </div>
+      <div id="qcm-opts">
+        ${options.map(o=>`<button class="qcm-opt" data-val="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}
+      </div>
+    `;
+    document.querySelectorAll('#qcm-opts .qcm-opt').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(s.revealed) return;
+        s.revealed = true;
+        const ok = btn.dataset.val === w.fr;
+        document.querySelectorAll('#qcm-opts .qcm-opt').forEach(b=>{
+          if(b.dataset.val === w.fr) b.classList.add('correct');
+          else if(b===btn) b.classList.add('wrong');
+          b.disabled = true;
+        });
+        markResult(w, ok);
+        if(ok) s.correct++;
+        setTimeout(nextCard, 900);
+      });
+    });
+  }
+
+  else if(s.mode === 'write'){
+    quizPlay.innerHTML = `
+      ${progressHtml}
+      <div class="flashcard" style="min-height:120px;">
+        <div class="prompt">${escapeHtml(w.it)}</div>
+      </div>
+      <input type="text" id="write-in" placeholder="Écris la traduction en français..." autocomplete="off" autocapitalize="off">
+      <div style="height:10px;"></div>
+      <button class="btn" id="write-check">Vérifier</button>
+      <div id="write-feedback" style="margin-top:10px;"></div>
+    `;
+    const inputEl = document.getElementById('write-in');
+    inputEl.focus();
+    const check = ()=>{
+      if(s.revealed) return;
+      s.revealed = true;
+      const val = inputEl.value.trim().toLowerCase();
+      const ok = val && (val === w.fr.trim().toLowerCase());
+      document.getElementById('write-feedback').innerHTML = ok
+        ? `<div class="example" style="color:var(--accent)">✅ Correct !</div>`
+        : `<div class="example" style="color:var(--danger)">❌ Réponse : <b>${escapeHtml(w.fr)}</b></div>`;
+      markResult(w, ok);
+      if(ok) s.correct++;
+      document.getElementById('write-check').textContent = 'Suivant →';
+      document.getElementById('write-check').onclick = nextCard;
+    };
+    document.getElementById('write-check').addEventListener('click', check);
+    inputEl.addEventListener('keydown', e=>{ if(e.key==='Enter') check(); });
+  }
+}
+
+function nextCard(){
+  quizState.index++;
+  quizState.revealed = false;
+  renderQuiz();
+}
+
+/* ---------- Chat IA (Gemini) ---------- */
+const GEMINI_KEY_STORE = "italiano_mio_gemini_key";
+const CHAT_HISTORY_STORE = "italiano_mio_chat_v1";
+const GEMINI_MODEL = "gemini-2.0-flash";
+
+function getApiKey(){ return localStorage.getItem(GEMINI_KEY_STORE) || ''; }
+function setApiKey(k){ localStorage.setItem(GEMINI_KEY_STORE, k); }
+
+function loadChatHistory(){
+  try{ return JSON.parse(localStorage.getItem(CHAT_HISTORY_STORE)) || []; }
+  catch(e){ return []; }
+}
+function saveChatHistory(h){ localStorage.setItem(CHAT_HISTORY_STORE, JSON.stringify(h)); }
+let chatHistory = loadChatHistory();
+let chatLevel = localStorage.getItem('italiano_mio_chat_level') || 'intermediaire';
+
+const chatSetupCard = document.getElementById('chat-setup-card');
+const chatActive = document.getElementById('chat-active');
+const chatBox = document.getElementById('chat-box');
+const chatInput = document.getElementById('chat-input');
+const apiKeyStatus = document.getElementById('apikey-status');
+
+function initChatScreen(){
+  if(getApiKey()){
+    chatSetupCard.style.display = 'none';
+    chatActive.style.display = 'block';
+    document.querySelectorAll('.lvl-btn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.lvl === chatLevel);
+    });
+    renderChat();
+  }else{
+    chatSetupCard.style.display = 'block';
+    chatActive.style.display = 'none';
+  }
+}
+
+document.getElementById('btn-save-key').addEventListener('click', ()=>{
+  const key = document.getElementById('in-apikey').value.trim();
+  if(!key){
+    apiKeyStatus.textContent = "Colle une clé API valide.";
+    apiKeyStatus.className = "status err";
+    return;
+  }
+  setApiKey(key);
+  apiKeyStatus.textContent = '';
+  document.getElementById('in-apikey').value = '';
+  initChatScreen();
+});
+
+document.getElementById('btn-chat-settings').addEventListener('click', ()=>{
+  chatSetupCard.style.display = 'block';
+  chatActive.style.display = 'none';
+});
+
+document.querySelectorAll('.lvl-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    chatLevel = b.dataset.lvl;
+    localStorage.setItem('italiano_mio_chat_level', chatLevel);
+    document.querySelectorAll('.lvl-btn').forEach(x=> x.classList.toggle('active', x===b));
+  });
+});
+
+document.getElementById('btn-chat-reset').addEventListener('click', ()=>{
+  chatHistory = [];
+  saveChatHistory(chatHistory);
+  renderChat();
+});
+
+function renderChat(){
+  if(chatHistory.length === 0){
+    chatBox.innerHTML = `<div class="chat-empty">💬 Écris quelque chose en italien (ou en français) pour démarrer la conversation. L'IA va te répondre en italien et corriger tes fautes.</div>`;
+    return;
+  }
+  chatBox.innerHTML = chatHistory.map(m =>
+    `<div class="msg ${m.role==='user'?'user':'ai'}">${escapeHtml(m.text)}</div>`
+  ).join('');
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function buildSystemPrompt(){
+  const levelText = {
+    debutant: "débutant (A1-A2) : phrases très simples, vocabulaire de base, explique en français si besoin",
+    intermediaire: "intermédiaire (B1-B2) : phrases normales, un peu de vocabulaire varié",
+    avance: "avancé (C1) : conversation naturelle et riche, peu de simplifications"
+  }[chatLevel];
+
+  const vocab = words.slice(0, 25).map(w => w.it + " = " + w.fr).join(", ");
+
+  return "Tu es un professeur d'italien sympathique et patient qui discute avec un(e) élève francophone pour l'entraîner à l'oral/écrit. " +
+    "Niveau de l'élève : " + levelText + ". " +
+    "Règles : réponds toujours principalement en italien (adapté au niveau), tiens une vraie conversation naturelle (pose des questions, réagis). " +
+    "Si l'élève écrit en italien avec des fautes (grammaire, conjugaison, accord, mot mal choisi), corrige-le d'abord brièvement entre crochets, par exemple : [Correction : \"...\" → \"...\"], puis continue la conversation normalement. " +
+    "Si l'élève écrit en français, réponds en italien simple et éventuellement traduis un mot clé entre parenthèses. " +
+    "Reste bref (2-4 phrases par réponse). " +
+    (vocab ? ("Quand c'est naturel, essaie de réutiliser certains de ces mots que l'élève est en train d'apprendre : " + vocab + ".") : "");
+}
+
+async function sendChatMessage(){
+  const text = chatInput.value.trim();
+  if(!text) return;
+  const apiKey = getApiKey();
+  if(!apiKey){ initChatScreen(); return; }
+
+  chatHistory.push({ role:'user', text });
+  chatInput.value = '';
+  renderChat();
+  saveChatHistory(chatHistory);
+
+  chatBox.insertAdjacentHTML('beforeend', `<div class="msg ai pending" id="pending-msg">...</div>`);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  const btn = document.getElementById('btn-chat-send');
+  btn.disabled = true;
+
+  try{
+    const contents = chatHistory.map(m => ({
+      role: m.role === 'user' ? 'user' : 'model',
+      parts: [{ text: m.text }]
+    }));
+
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: buildSystemPrompt() }] },
+        contents: contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 300 }
+      })
+    });
+
+    if(!res.ok){
+      if(res.status === 400 || res.status === 403){
+        throw new Error('Clé API invalide ou refusée.');
+      }
+      throw new Error('Erreur du service (' + res.status + ')');
+    }
+    const data = await res.json();
+    const reply = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+      data.candidates[0].content.parts && data.candidates[0].content.parts[0]
+      ? data.candidates[0].content.parts[0].text
+      : null;
+
+    document.getElementById('pending-msg').remove();
+
+    if(!reply){
+      chatHistory.push({ role:'ai', text: "(Pas de réponse reçue, réessaie.)" });
+    }else{
+      chatHistory.push({ role:'ai', text: reply.trim() });
+    }
+    saveChatHistory(chatHistory);
+    renderChat();
+  }catch(e){
+    const pending = document.getElementById('pending-msg');
+    if(pending) pending.remove();
+    chatHistory.push({ role:'ai', text: "⚠️ " + e.message + " Vérifie ta clé API (bouton ⚙️) et ta connexion." });
+    saveChatHistory(chatHistory);
+    renderChat();
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('btn-chat-send').addEventListener('click', sendChatMessage);
+chatInput.addEventListener('keydown', e=>{ if(e.key==='Enter') sendChatMessage(); });
+
+/* ---------- PWA ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+/* ---------- init ---------- */
+renderList();
+</script>
+</body>
+</html>

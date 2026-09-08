@@ -1,0 +1,14 @@
+{
+  "name": "Italiano Mio - Vocabulaire",
+  "short_name": "Italiano Mio",
+  "description": "Enregistre du vocabulaire italien et révise-le avec des quiz",
+  "start_url": "index.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f4f6f5",
+  "theme_color": "#1a7a5e",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
