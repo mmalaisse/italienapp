@@ -172,7 +172,7 @@
   nav.tabbar button{
     flex:1;background:none;color:var(--muted);
     display:flex;flex-direction:column;align-items:center;gap:2px;
-    font-size:11px;padding:6px 0;
+    font-size:11px;padding:6px 0;min-width:0;
   }
   nav.tabbar button.active{color:var(--accent);}
   nav.tabbar .ic{font-size:20px;}
@@ -266,6 +266,32 @@
   .cal i{aspect-ratio:1;border-radius:8px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;}
   .cal i.done{background:var(--accent);color:#fff;font-weight:700;}
   .cal i.now{outline:2px solid var(--text);}
+  /* Révision du jour */
+  #rev{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;}
+  #rev.on{display:flex;}
+  body.rev-on{overflow:hidden;}
+  .rev-top{display:flex;align-items:center;gap:12px;width:100%;max-width:560px;margin:0 auto;padding:max(14px, env(safe-area-inset-top)) 16px 8px;}
+  .rev-top .progressbar{flex:1;margin:0;height:10px;border-radius:5px;}
+  .rev-top b{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;}
+  #rev-x{width:44px;height:44px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:18px;}
+  #rev-body{width:100%;max-width:560px;margin:0 auto;padding:8px 16px 24px;flex:1;display:flex;flex-direction:column;}
+  .rev-ask{color:var(--muted);font-size:15px;margin:6px 0 10px;}
+  .rev-q{font-size:27px;line-height:1.25;font-weight:700;margin:0 0 22px;overflow-wrap:anywhere;}
+  .rev-hp{width:96px;height:96px;border-radius:50%;font-size:40px;background:var(--accent-light);align-self:center;margin:6px 0 24px;}
+  .rev-fin{margin-top:auto;padding-top:16px;}
+  .rev-fb{border-radius:14px;padding:14px;margin-bottom:12px;background:var(--accent-light);line-height:1.45;font-size:15px;}
+  .rev-fb.no{background:transparent;border:2px solid var(--danger);}
+  .rev-fb b{display:block;font-size:17px;}
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:48px;}
+  .tiles.rep{border-bottom:2px solid var(--border);padding-bottom:10px;margin-bottom:16px;min-height:60px;}
+  .tiles button{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:11px 14px;font-size:16px;min-height:44px;}
+  .tiles button:disabled{opacity:.25;}
+  .todo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--text);padding:12px 0;border-top:1px solid var(--border);font-size:15px;line-height:1.35;}
+  .todo:first-of-type{border-top:0;}
+  .todo i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--border);font-style:normal;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;}
+  .todo.ok i{background:var(--accent);border-color:var(--accent);}
+  .todo small{display:block;color:var(--muted);font-size:13px;}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
   .corr{display:block;margin-top:5px;font-size:12.5px;opacity:.85;}
 </style>
 </head>
@@ -279,14 +305,18 @@
 <main>
 
   <!-- RECHERCHE -->
-  <section id="screen-add" class="screen active">
+  <section id="screen-jour" class="screen active">
+    <div class="card" id="rev-card"></div>
+    <div class="card" id="todo"></div>
     <div class="stat-row">
       <div class="stat"><b id="h-due">0</b><span>à réviser</span></div>
       <div class="stat"><b id="h-streak">0</b><span>jours de suite</span></div>
       <div class="stat"><b id="h-today">0</b><span>aujourd'hui</span></div>
     </div>
-    <div class="card" id="day"></div>
-    <div class="card" id="mission"></div>
+    <div class="card" id="cal"></div>
+  </section>
+
+  <section id="screen-add" class="screen">
     <div class="card">
       <label for="in-it">Tape un mot ou une expression en italien</label>
       <div class="row">
@@ -298,7 +328,6 @@
     <p style="font-size:12px;color:var(--muted);text-align:center;">
       Avec une clé Gemini, la traduction et les exemples sont faits par l'IA ; sinon par un service gratuit en ligne.
     </p>
-    <div class="card" id="cal"></div>
     <div class="card">
       <p style="margin:0 0 8px;font-weight:600;">💾 Sauvegarde</p>
       <div class="row"><button class="btn secondary small" id="btn-export">Télécharger mes mots</button><label class="btn ghost small" style="text-align:center;cursor:pointer;margin:0">Importer<input type="file" id="in-import" accept=".json,application/json" hidden></label></div>
@@ -417,12 +446,18 @@
 </main>
 
 <nav class="tabbar">
-  <button data-screen="add" class="active"><span class="ic">➕</span>Ajouter</button>
+  <button data-screen="jour" class="active"><span class="ic">☀️</span>Aujourd'hui</button>
+  <button data-screen="add"><span class="ic">➕</span>Ajouter</button>
   <button data-screen="list"><span class="ic">📚</span>Mes mots</button>
   <button data-screen="quiz"><span class="ic">🎯</span>Quiz</button>
   <button data-screen="say"><span class="ic">🎙️</span>Prononcer</button>
   <button data-screen="chat"><span class="ic">🤖</span>Discuter</button>
 </nav>
+
+<div id="rev" role="dialog" aria-modal="true" aria-label="Révision du jour">
+  <div class="rev-top"><button id="rev-x" aria-label="Fermer la révision et ouvrir l'app">✕</button><div class="progressbar"><div id="rev-bar"></div></div><b id="rev-n"></b></div>
+  <div id="rev-body"></div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -454,6 +489,7 @@ function isDue(w){
 
 /* ---------- Navigation ---------- */
 const screens = {
+  jour: document.getElementById('screen-jour'),
   add: document.getElementById('screen-add'),
   result: document.getElementById('screen-result'),
   list: document.getElementById('screen-list'),
@@ -471,7 +507,7 @@ function goTo(name){
   if(name==='quiz') resetQuizSetup();
   if(name==='chat') initChatScreen();
   if(name==='say' && !pCur) pNext();
-  if(name==='add') renderHome();
+  if(name==='jour') renderHome();
 }
 
 /* ---------- Toast ---------- */
@@ -1178,14 +1214,229 @@ function renderHome(){
   document.getElementById('h-due').textContent = words.filter(isDue).length;
   document.getElementById('h-streak').textContent = streak;
   document.getElementById('h-today').textContent = (d[dayKey()]||{}).n || 0;
-  const num = Math.floor(Date.parse(dayKey())/864e5);
-  const ph = BASE.filter(b=>b[3]); const b = ph[num % ph.length];
-  document.getElementById('day').innerHTML = '<div style="font-size:12px;color:var(--muted)">Phrase du jour</div><div class="word-it">'+escapeHtml(b[3])+'</div><div class="word-fr">'+escapeHtml(b[1])+' = '+escapeHtml(b[2])+'</div><button class="btn secondary small" id="day-say" style="margin-top:8px">🔊 Écouter</button>';
-  document.getElementById('day-say').onclick = ()=>speak(b[3]);
-  const ms = MISSIONS[num % MISSIONS.length];
-  document.getElementById('mission').innerHTML = '<div style="font-size:12px;color:var(--muted)">Mission du jour</div><div style="font-weight:600;margin:4px 0">'+escapeHtml(ms[1])+'</div><div style="font-size:13px;color:var(--muted)">Révise : '+escapeHtml(ms[0])+'.</div>';
+  renderJour();
   renderCal();
 }
+
+/* ---------- Révision du jour ----------
+   À l'ouverture : 8 questions (10 avec l'IA). Ensuite, 10 minutes par jour depuis l'onglet Aujourd'hui. */
+const REV_STORE = 'italiano_mio_revision_v1', REV_IA = 'italiano_mio_revision_ia_v1';
+const NB_Q = 8, DIX_MIN = 600;
+const revEl = document.getElementById('rev'), revBody = document.getElementById('rev-body');
+let rev = null, revVuLe = '';
+
+function revJour(){ const r = readJson(REV_STORE, {}); return r.date===dayKey() ? r : { date:dayKey() }; }
+function majRev(x){ localStorage.setItem(REV_STORE, JSON.stringify({ ...revJour(), ...x })); }
+
+function renderJour(){
+  const r = revJour(), num = Math.floor(Date.parse(dayKey())/864e5), reste = Math.max(0, DIX_MIN-(r.sec||0));
+  const ph = BASE.filter(b=>b[3]), b = ph[num % ph.length], ms = MISSIONS[num % MISSIONS.length];
+  const dix = !reste, min = Math.ceil(reste/60);
+  document.getElementById('rev-card').innerHTML =
+    '<div style="font-size:20px;font-weight:700">'+(dix ? 'Révision du jour terminée 🎉' : 'Réviser 10 minutes')+'</div>'+
+    '<p style="margin:6px 0 14px;color:var(--muted);font-size:14px">'+(dix ? 'Tu peux continuer si tu veux.' : r.sec ? 'Encore '+min+' minute'+(min>1?'s':'')+" aujourd'hui." : 'Une seule fois par jour, avec tes mots.')+'</p>'+
+    '<button class="btn" id="go-dix">'+(dix ? 'Encore 10 minutes' : r.sec ? 'Continuer' : 'Commencer')+'</button>';
+  document.getElementById('go-dix').onclick = ()=>startRev('dix');
+  const li = (id, ok, t, st)=>'<button class="todo'+(ok?' ok':'')+'" data-todo="'+id+'"><i>'+(ok?'✓':'')+'</i><span>'+t+'<small>'+st+'</small></span></button>';
+  const el = document.getElementById('todo');
+  el.innerHTML = '<div style="font-weight:700;margin-bottom:4px">Exercices du jour</div>'+
+    li('q', r.q, 'Les questions du jour', r.q ? r.bons+' bonnes réponses sur '+r.n : NB_Q+' questions, 2 minutes')+
+    li('voix', r.voix, 'Dis cette phrase à voix haute', escapeHtml(b[3]))+
+    li('mission', r.mission, escapeHtml(ms[1]), 'À faire en vrai. Touche quand c\'est fait.');
+  el.onclick = e=>{
+    const t = e.target.closest('[data-todo]'); if(!t) return;
+    if(t.dataset.todo==='q') startRev('jour');
+    else if(t.dataset.todo==='mission'){ majRev({ mission: r.mission ? 0 : 1 }); renderJour(); }
+    else { pSet({ it:b[3], fr:b[1]+' = '+b[2] }); goTo('say'); }
+  };
+}
+
+/* -- choix des mots : ceux à revoir d'abord, puis des nouveaux du pack Milan -- */
+function melange(){
+  const dus = shuffle(words.filter(isDue)).sort((a,b)=>(b.lastReview?1:0)-(a.lastReview?1:0));
+  const connus = new Set(words.map(w=>norm(w.it)));
+  const neufs = shuffle(BASE.filter(b=>!connus.has(norm(b[1])))).map(b=>({ base:true, theme:b[0], it:b[1], fr:b[2], ex:b[3]||'', exFr:'' }));
+  const autres = shuffle(words.filter(w=>!isDue(w)));
+  return { dus, neufs, autres };
+}
+function fileJour(){
+  const { dus, neufs, autres } = melange();
+  const l = dus.slice(0, NB_Q);
+  l.push(...neufs.slice(0, Math.min(3, NB_Q-l.length)));   // au plus 3 nouveautés si on a déjà des mots
+  l.push(...autres.slice(0, NB_Q-l.length));
+  l.push(...neufs.slice(3, 3+NB_Q-l.length));
+  return shuffle(l.slice(0, NB_Q)).map(w=>({ w }));
+}
+function fileSuite(){
+  const { dus, neufs, autres } = melange();
+  const vus = new Set(rev.derniers), ok = w=>!vus.has(norm(w.it));
+  let l = [...dus.filter(ok).slice(0,8), ...neufs.slice(0,2), ...autres.filter(ok).slice(0,4)];
+  if(!l.length) l = shuffle(words).slice(0,8);
+  return shuffle(l).map(w=>({ w }));
+}
+
+function startRev(mode){
+  rev = { mode, file: [], i:0, faits:0, bons:0, rates:[], neufs:0, derniers:[], sec: mode==='dix' ? (revJour().sec||0)%DIX_MIN : 0 };
+  if(mode==='dix' && (revJour().sec||0)>=DIX_MIN) rev.bonus = true, rev.sec = 0;
+  rev.file = mode==='dix' ? fileSuite() : fileJour();
+  revVuLe = dayKey();
+  revEl.classList.add('on'); document.body.classList.add('rev-on');
+  clearInterval(revTimer);
+  if(mode==='dix') revTimer = setInterval(tic, 1000);
+  questionsIA(rev);
+  poser();
+}
+let revTimer = null;
+function tic(){
+  if(!rev || rev.mode!=='dix' || rev.fini || document.hidden) return;
+  rev.sec++; if(!rev.bonus) majRev({ sec: rev.sec });
+  entete();
+}
+function entete(){
+  const n = document.getElementById('rev-n'), bar = document.getElementById('rev-bar');
+  if(rev.mode==='dix'){
+    const r = Math.max(0, DIX_MIN-rev.sec);
+    n.textContent = Math.floor(r/60)+':'+String(r%60).padStart(2,'0'); bar.style.width = Math.min(100, rev.sec/DIX_MIN*100)+'%';
+  }else{ n.textContent = Math.min(rev.i+1, rev.file.length)+' / '+rev.file.length; bar.style.width = (rev.i/rev.file.length*100)+'%'; }
+}
+function fermerRev(ecran){
+  clearInterval(revTimer); rev = null;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  revEl.classList.remove('on'); document.body.classList.remove('rev-on');
+  goTo(ecran);
+}
+document.getElementById('rev-x').onclick = ()=>fermerRev(rev && (rev.mode==='dix' || rev.fini) ? 'jour' : 'add');
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && rev) document.getElementById('rev-x').click(); });
+
+/* -- types de questions -- */
+const propre = it=>it.replace(/\s*[\/(].*$/,'').trim();
+const sansArt = t=>norm(t).replace(/^(il|lo|la|l|i|gli|le|un|uno|una) /,'');
+const phrase = w=>(w.ex||'').split('—')[0].trim();
+function typeDe(w){
+  const t = ['fr'];                                              // choisir le français
+  if(!/…|\.\.\./.test(w.it)) t.push('it');                       // choisir l'italien
+  if(itVoice) t.push('son');                                     // écouter
+  if(propre(w.it)===w.it && norm(w.it).split(' ').length<=2 && !w.base) t.push('ecrit');
+  const n = phrase(w).split(/\s+/).length; if(n>=3 && n<=7) t.push('ordre');
+  const l = t.filter(x=>x!==rev.type); return l[Math.floor(Math.random()*l.length)] || 'fr';
+}
+function options(w, champ){
+  const bon = w[champ], vus = new Set([norm(bon)]), out = [bon];
+  for(const x of shuffle([...words, ...BASE.map(b=>({ it:b[1], fr:b[2] }))])){
+    if(out.length===4) break;
+    if(!x[champ] || vus.has(norm(x[champ])) || norm(x.it)===norm(w.it) || norm(x.fr)===norm(w.fr)) continue;
+    vus.add(norm(x[champ])); out.push(x[champ]);
+  }
+  return shuffle(out);
+}
+
+function poser(){
+  if(rev.mode==='dix' ? rev.sec>=DIX_MIN : rev.i>=rev.file.length) return finRev();
+  if(rev.i>=rev.file.length) rev.file.push(...fileSuite());
+  entete();
+  revEl.scrollTop = 0;
+  const q = rev.file[rev.i], w = q.w;
+  if(q.ia) return choix(q.ia.q, 'Complète ou choisis la bonne réponse', q.ia.options, q.ia.options[q.ia.bonne], ok=>corrige(ok, q.ia.options[q.ia.bonne], q.ia.pourquoi, q));
+  const type = rev.type = typeDe(w);
+  const fini = ok=>corrige(ok, w.it+' = '+w.fr, [w.ex, w.exFr].filter(Boolean).join(' — '), q);
+  if(type==='fr'){ choix(w.it, 'Que veut dire', options(w,'fr'), w.fr, fini); speak(propre(w.it)); }
+  else if(type==='it') choix(w.fr, 'Comment dit-on en italien', options(w,'it'), w.it, fini);
+  else if(type==='son'){ choix(null, 'Écoute, puis choisis le sens', options(w,'fr'), w.fr, fini, propre(w.it)); speak(propre(w.it)); }
+  else if(type==='ecrit') ecrire(w, fini);
+  else ordre(w, fini);
+}
+function choix(titre, ask, opts, bon, fini, son){
+  revBody.innerHTML = '<p class="rev-ask">'+ask+'</p>'+(son ? '<button class="rev-hp" id="rev-hp" aria-label="Réécouter">🔊</button>' : '<h2 class="rev-q">'+escapeHtml(titre)+'</h2>')+
+    '<div>'+opts.map((o,i)=>'<button class="qcm-opt" data-o="'+i+'">'+escapeHtml(o)+'</button>').join('')+'</div><div class="rev-fin" id="rev-fin"></div>';
+  if(son) document.getElementById('rev-hp').onclick = ()=>speak(son, 0.8);
+  const bs = [...revBody.querySelectorAll('.qcm-opt')];
+  bs.forEach(b=>b.onclick = ()=>{
+    const ok = opts[b.dataset.o]===bon;
+    bs.forEach(x=>{ x.disabled = true; if(opts[x.dataset.o]===bon) x.classList.add('correct'); else if(x===b) x.classList.add('wrong'); });
+    fini(ok);
+  });
+}
+function ecrire(w, fini){
+  revBody.innerHTML = '<p class="rev-ask">Écris en italien</p><h2 class="rev-q">'+escapeHtml(w.fr)+'</h2><form id="rev-f"><input type="text" id="rev-in" aria-label="Ta réponse en italien" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn" style="margin-top:12px">Vérifier</button></form><div class="rev-fin" id="rev-fin"></div>';
+  const inp = document.getElementById('rev-in'); inp.focus();
+  document.getElementById('rev-f').onsubmit = e=>{
+    e.preventDefault(); if(inp.disabled) return;
+    if(!inp.value.trim()){ inp.focus(); return; }
+    const ok = sansArt(inp.value)===sansArt(w.it);
+    inp.disabled = true; e.target.querySelector('button').remove(); fini(ok);
+  };
+}
+function ordre(w, fini){
+  const txt = phrase(w), mots = txt.split(/\s+/); let mel = shuffle(mots.map((_,i)=>i)); if(mel.every((x,i)=>x===i)) mel.reverse();
+  const mis = [];
+  revBody.innerHTML = '<p class="rev-ask">Remets la phrase dans l\'ordre</p><p style="margin:0 0 14px;font-size:16px">'+(w.exFr ? escapeHtml(w.exFr) : 'Avec : <b>'+escapeHtml(w.it)+'</b>, '+escapeHtml(w.fr))+'</p><button class="btn secondary small" id="rev-hp" style="align-self:flex-start;margin-bottom:14px">🔊 Écouter</button><div class="tiles rep" id="rev-rep"></div><div class="tiles" id="rev-mots"></div><div class="rev-fin" id="rev-fin"></div>';
+  document.getElementById('rev-hp').onclick = ()=>speak(txt);
+  const a = document.getElementById('rev-rep'), b = document.getElementById('rev-mots'); let clos = false;
+  const dessine = ()=>{
+    a.innerHTML = mis.map((x,i)=>'<button data-r="'+i+'"'+(clos?' style="pointer-events:none"':'')+'>'+escapeHtml(mots[x])+'</button>').join('');
+    b.innerHTML = clos ? '' : mel.map(x=>'<button data-m="'+x+'"'+(mis.includes(x)?' disabled':'')+'>'+escapeHtml(mots[x])+'</button>').join('');
+  };
+  a.onclick = e=>{ const t = e.target.closest('button'); if(t && !clos){ mis.splice(+t.dataset.r,1); dessine(); } };
+  b.onclick = e=>{
+    const t = e.target.closest('button'); if(!t || clos) return; mis.push(+t.dataset.m);
+    if(mis.length===mots.length){ clos = true; dessine(); const ok = norm(mis.map(x=>mots[x]).join(' '))===norm(txt); speak(txt); fini(ok); } else dessine();
+  };
+  dessine();
+}
+function corrige(ok, rep, plus, q){
+  rev.faits++; if(ok) rev.bons++;
+  if(q.w) noter(q, ok); else noteDay(1, ok?1:0);
+  if(!ok){
+    if(!rev.rates.includes(rep)) rev.rates.push(rep);
+    if(rev.mode==='dix' && !q.refait) rev.file.splice(Math.min(rev.i+5, rev.file.length), 0, { ...q, refait:true });
+  }
+  const f = document.getElementById('rev-fin');
+  f.innerHTML = '<div class="rev-fb'+(ok?'':' no')+'" role="status"><b>'+(ok ? ['Giusto!','Bravo!','Perfetto!'][rev.faits%3] : 'Pas tout à fait')+'</b>'+escapeHtml(rep)+(plus ? '<br><span style="color:var(--muted)">'+escapeHtml(plus)+'</span>' : '')+'</div><button class="btn" id="rev-suite">Continuer</button>';
+  const s = document.getElementById('rev-suite');
+  s.onclick = ()=>{ s.onclick = null; rev.i++; poser(); };
+  s.focus({ preventScroll:true }); f.scrollIntoView({ block:'end' });
+}
+function noter(q, ok){
+  let w = q.w;
+  rev.derniers = [...rev.derniers, norm(w.it)].slice(-10);
+  if(w.base){                                                    // mot nouveau : il rejoint « Mes mots » pour revenir plus tard
+    let x = words.find(y=>norm(y.it)===norm(w.it));
+    if(!x){ x = { id:uid(), it:w.it, fr:w.fr, ex:w.ex, exFr:'', theme:w.theme, box:0, lastReview:0, createdAt:Date.now() }; words.push(x); rev.neufs++; }
+    w = q.w = x;
+  }else w = words.find(y=>y.id===w.id) || w;
+  if(ok && (q.refait || !isDue(w))) noteDay(1,1);                // déjà vu récemment : ne pas espacer trop vite
+  else markResult(w, ok);
+}
+function finRev(){
+  clearInterval(revTimer); rev.fini = true;
+  if(rev.mode==='jour') majRev({ q:1, n:rev.faits, bons:rev.bons });
+  else majRev({ sec:DIX_MIN, ...(revJour().q ? {} : { q:1, n:rev.faits, bons:rev.bons }) });
+  document.getElementById('rev-n').textContent = ''; document.getElementById('rev-bar').style.width = '100%';
+  const dix = rev.mode==='dix', encore = !dix && (revJour().sec||0)<DIX_MIN;
+  revBody.innerHTML = '<h2 class="rev-q" style="margin-top:16px">'+(dix ? '10 minutes, c\'est fait 🎉' : 'Questions du jour terminées 🎉')+'</h2><p style="font-size:17px;margin:0 0 16px">'+rev.bons+' bonne'+(rev.bons>1?'s':'')+' réponse'+(rev.bons>1?'s':'')+' sur '+rev.faits+'.'+(rev.neufs ? ' '+rev.neufs+' nouveau'+(rev.neufs>1?'x':'')+' mot'+(rev.neufs>1?'s':'')+' dans ta liste.' : '')+'</p>'+
+    (rev.rates.length ? '<div class="card"><b>À revoir</b>'+rev.rates.slice(0,12).map(x=>'<p style="margin:8px 0 0">'+escapeHtml(x)+'</p>').join('')+'</div>' : '')+
+    '<div class="rev-fin"><button class="btn" id="rev-app">Ouvrir l\'app</button>'+(encore ? '<button class="btn secondary" id="rev-dix" style="margin-top:10px">Continuer 10 minutes</button>' : '')+'</div>';
+  document.getElementById('rev-app').onclick = ()=>fermerRev('jour');
+  if(encore) document.getElementById('rev-dix').onclick = ()=>startRev('dix');
+}
+
+/* -- avec une clé Gemini : des questions de grammaire à son niveau, préparées une fois par jour -- */
+async function questionsIA(pour){
+  const ajoute = l=>{ if(rev!==pour || rev.fini) return; const n = pour.mode==='dix' ? l.slice(2) : l.slice(0,2); for(const ia of n) rev.file.push({ ia }); if(pour.mode==='jour') entete(); };
+  const c = readJson(REV_IA, {}); if(c.date===dayKey()) return ajoute(c.l);
+  if(!getApiKey()) return;
+  try{
+    const mots = shuffle(words).slice(0,15).map(w=>w.it).join(', ');
+    const j = parseJson(await gemini([{role:'user',parts:[{text:'Prépare 8 questions à choix multiples d\'italien pour un étudiant francophone à Milan, niveau '+chatLevel+'. Varie : conjugaison, articles, prépositions, réaction naturelle dans une situation. Une seule réponse correcte, sans ambiguïté. '+(mots ? 'Réutilise si possible : '+mots+'. ' : '')+'JSON : [{"q":"phrase italienne avec ___ ou question courte","options":["","","",""],"bonne":0,"pourquoi":"explication courte en français"}]'}]}], {json:true}));
+    const l = (Array.isArray(j)?j:[]).filter(x=>x && typeof x.q==='string' && Array.isArray(x.options) && x.options.length===4 && x.options.every(o=>typeof o==='string') && new Set(x.options).size===4 && Number.isInteger(x.bonne) && x.options[x.bonne])
+      .map(x=>{ const bon = x.options[x.bonne], o = shuffle(x.options); return { q:x.q, options:o, bonne:o.indexOf(bon), pourquoi:String(x.pourquoi||'') }; });
+    if(l.length){ localStorage.setItem(REV_IA, JSON.stringify({ date:dayKey(), l })); ajoute(l); }
+  }catch(e){ /* sans IA, la révision marche quand même */ }
+}
+
+/* -- à l'arrivée dans l'app, et quand un nouveau jour commence -- */
+function ouvrirSiBesoin(){ if(!rev && !revJour().q && revVuLe!==dayKey()) startRev('jour'); }
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ouvrirSiBesoin(); });
 
 /* ---------- Thèmes, pack Milan, mots par l'IA ---------- */
 let theme = 'Tout';
@@ -1222,7 +1473,10 @@ document.getElementById('btn-gen').addEventListener('click', async ()=>{
 let pCur = null;
 function pNext(){
   const pool = words.length>5 ? words.map(w=>({it:w.ex||w.it, fr:w.ex?(w.exFr||''):w.fr})) : BASE.map(b=>({it:b[1], fr:b[2]}));
-  pCur = pool[Math.floor(Math.random()*pool.length)];
+  pSet(pool[Math.floor(Math.random()*pool.length)]);
+}
+function pSet(x){
+  pCur = x;
   document.getElementById('p-it').textContent = pCur.it.replace(/\s*\/.*$/,'');
   document.getElementById('p-fr').textContent = pCur.fr;
   document.getElementById('p-res').textContent = '';
@@ -1238,7 +1492,7 @@ document.getElementById('p-rec').addEventListener('click', async ()=>{
     for(const a of await listen()){ const set = new Set(norm(a).split(' ')); const p = target.filter(w=>set.has(w)).length/target.length; if(p>=best[1]) best=[a,p]; }
     const p = Math.round(best[1]*100);
     out.textContent = "J'ai compris : « "+best[0]+' » — '+p+' %'+(p>=80?' Perfetto !':p>=50?' Presque, réécoute.':' Réessaie lentement.');
-    if(p>=50) noteDay(1, p>=80?1:0);
+    if(p>=50){ noteDay(1, p>=80?1:0); majRev({ voix:1 }); }
   }catch(e){ out.textContent = e.message; }
 });
 
@@ -1288,6 +1542,7 @@ if('serviceWorker' in navigator){
 /* ---------- init ---------- */
 renderList();
 renderHome();
+ouvrirSiBesoin();
 </script>
 </body>
 </html>

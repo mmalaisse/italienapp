@@ -1,5 +1,5 @@
 // Réseau d'abord (pour recevoir les mises à jour), copie locale si pas de connexion.
-const CACHE_NAME = "italiano-mio-v2";
+const CACHE_NAME = "italiano-mio-v3";
 const ASSETS = ["index.html", "manifest.json", "icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
