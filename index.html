@@ -258,18 +258,35 @@
     z-index:20;
   }
   .toast.show{opacity:1;}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;}
+  .chip{flex:0 0 auto;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:99px;padding:8px 13px;font-size:13px;font-weight:600;min-height:38px;}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .cal span{text-align:center;font-size:11px;color:var(--muted);}
+  .cal i{aspect-ratio:1;border-radius:8px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;}
+  .cal i.done{background:var(--accent);color:#fff;font-weight:700;}
+  .cal i.now{outline:2px solid var(--text);}
+  .corr{display:block;margin-top:5px;font-size:12.5px;opacity:.85;}
 </style>
 </head>
 <body>
 
 <header>
   <h1><span class="flag">🇮🇹</span> Italiano Mio</h1>
+  <a href="/vie-hub/hub/" class="btn ghost small" style="text-decoration:none">🏠 Ma vie</a>
 </header>
 
 <main>
 
   <!-- RECHERCHE -->
   <section id="screen-add" class="screen active">
+    <div class="stat-row">
+      <div class="stat"><b id="h-due">0</b><span>à réviser</span></div>
+      <div class="stat"><b id="h-streak">0</b><span>jours de suite</span></div>
+      <div class="stat"><b id="h-today">0</b><span>aujourd'hui</span></div>
+    </div>
+    <div class="card" id="day"></div>
+    <div class="card" id="mission"></div>
     <div class="card">
       <label for="in-it">Tape un mot ou une expression en italien</label>
       <div class="row">
@@ -279,8 +296,13 @@
       <button class="btn" id="btn-lookup" style="margin-top:10px;">🔍 Traduire</button>
     </div>
     <p style="font-size:12px;color:var(--muted);text-align:center;">
-      La traduction utilise un service gratuit en ligne — connexion internet requise.
+      Avec une clé Gemini, la traduction et les exemples sont faits par l'IA ; sinon par un service gratuit en ligne.
     </p>
+    <div class="card" id="cal"></div>
+    <div class="card">
+      <p style="margin:0 0 8px;font-weight:600;">💾 Sauvegarde</p>
+      <div class="row"><button class="btn secondary small" id="btn-export">Télécharger mes mots</button><label class="btn ghost small" style="text-align:center;cursor:pointer;margin:0">Importer<input type="file" id="in-import" accept=".json,application/json" hidden></label></div>
+    </div>
   </section>
 
   <!-- RESULTAT -->
@@ -313,6 +335,12 @@
       <div class="stat"><b id="stat-due">0</b><span>à réviser</span></div>
       <div class="stat"><b id="stat-mastered">0</b><span>maîtrisés</span></div>
     </div>
+    <div class="card">
+      <button class="btn secondary" id="btn-pack">🏙️ Ajouter le pack Milan</button>
+      <div class="row" style="margin-top:8px"><input type="text" id="gen-theme" placeholder="Thème (ex. banque, kick boxing)"><button class="btn small" id="btn-gen" style="flex:0 0 auto">✨ 15 mots</button></div>
+      <div class="status" id="gen-status"></div>
+    </div>
+    <div class="chips" id="themes"></div>
     <div class="searchbar">
       <input type="text" id="search" placeholder="🔍 Rechercher un mot...">
     </div>
@@ -332,6 +360,16 @@
       <p style="font-size:12px;color:var(--muted);margin-bottom:0;">Il te faut au moins 4 mots pour le QCM.</p>
     </div>
     <div id="quiz-play"></div>
+  </section>
+
+  <!-- PRONONCER -->
+  <section id="screen-say" class="screen">
+    <div class="flashcard"><div class="prompt" id="p-it"></div><div class="sub" id="p-fr"></div></div>
+    <div class="row"><button class="btn secondary" id="p-listen">🔊 Écouter</button><button class="btn secondary" id="p-slow">🐢 Lent</button></div>
+    <div style="height:8px"></div>
+    <button class="btn" id="p-rec">🎤 Répéter</button>
+    <p id="p-res" style="text-align:center;min-height:28px"></p>
+    <button class="btn ghost" id="p-next">Phrase suivante →</button>
   </section>
 
   <!-- CHAT IA -->
@@ -365,9 +403,11 @@
         </div>
         <button class="icon-btn" id="btn-chat-settings" title="Changer la clé">⚙️</button>
       </div>
+      <div class="chips" id="situs"></div>
       <div class="chat-box" id="chat-box"></div>
       <div class="chat-input-row">
         <input type="text" id="chat-input" placeholder="Écris en italien (ou en français)..." autocomplete="off" autocapitalize="off">
+        <button class="btn small secondary" id="btn-mic" title="Parler">🎤</button>
         <button class="btn small" id="btn-chat-send">➤</button>
       </div>
       <button class="btn ghost small" id="btn-chat-reset" style="margin-top:10px;">🔄 Nouvelle conversation</button>
@@ -380,6 +420,7 @@
   <button data-screen="add" class="active"><span class="ic">➕</span>Ajouter</button>
   <button data-screen="list"><span class="ic">📚</span>Mes mots</button>
   <button data-screen="quiz"><span class="ic">🎯</span>Quiz</button>
+  <button data-screen="say"><span class="ic">🎙️</span>Prononcer</button>
   <button data-screen="chat"><span class="ic">🤖</span>Discuter</button>
 </nav>
 
@@ -418,6 +459,7 @@ const screens = {
   list: document.getElementById('screen-list'),
   quiz: document.getElementById('screen-quiz'),
   chat: document.getElementById('screen-chat'),
+  say: document.getElementById('screen-say'),
 };
 document.querySelectorAll('nav.tabbar button').forEach(btn=>{
   btn.addEventListener('click', ()=> goTo(btn.dataset.screen));
@@ -428,6 +470,8 @@ function goTo(name){
   if(name==='list') renderList();
   if(name==='quiz') resetQuizSetup();
   if(name==='chat') initChatScreen();
+  if(name==='say' && !pCur) pNext();
+  if(name==='add') renderHome();
 }
 
 /* ---------- Toast ---------- */
@@ -536,6 +580,16 @@ async function lookupWord(){
   resExFr.value = '';
   resStatus.textContent = '';
 
+  if(getApiKey()){
+    try{
+      const j = parseJson(await gemini([{role:'user',parts:[{text:'Mot ou expression italienne : "'+word+'". Réponds en JSON : {"fr":"traduction française courte","ex":"phrase d\'exemple courte et naturelle en italien, vie d\'étudiant à Milan","exfr":"sa traduction française"}'}]}], {json:true}));
+      if(j && j.fr){
+        resFr.value = j.fr; resEx.value = j.ex || ''; resExFr.value = j.exfr || '';
+        addStatus.textContent = ''; inIt.value = ''; btn.disabled = false; goTo('result'); return;
+      }
+    }catch(e){ /* on retombe sur le service gratuit */ }
+  }
+
   try{
     const { text: fr, guessed } = await translateWord(word);
     resFr.value = fr;
@@ -603,7 +657,8 @@ function renderList(){
   document.getElementById('stat-due').textContent = words.filter(isDue).length;
   document.getElementById('stat-mastered').textContent = words.filter(w=>(w.box||0)>=5).length;
 
-  const filtered = words.filter(w =>
+  renderThemes();
+  const filtered = words.filter(w => theme==='Tout' || (w.theme||'Mes mots')===theme).filter(w =>
     !q || w.it.toLowerCase().includes(q) || w.fr.toLowerCase().includes(q)
   );
 
@@ -648,13 +703,14 @@ function renderList(){
         <button class="icon-btn btn-edit" title="Modifier">✏️</button>
         <button class="icon-btn btn-del" title="Supprimer">🗑️</button>
       </div>
-      <div class="word-it">${escapeHtml(w.it)}</div>
+      <div class="word-it">${escapeHtml(w.it)} <button class="icon-btn btn-say" title="Écouter">🔊</button></div>
       <div class="word-fr">${escapeHtml(w.fr)}</div>
       ${w.ex ? `<div class="example">${escapeHtml(w.ex)}${w.exFr ? `<span class="fr">${escapeHtml(w.exFr)}</span>` : ''}</div>` : ''}
     </div>
   `;
   }).join('');
 
+  listEl.querySelectorAll('.btn-say').forEach(b=>b.addEventListener('click', e=>{ const w=words.find(x=>x.id===e.target.closest('.word-item').dataset.id); if(w) speak(w.it); }));
   listEl.querySelectorAll('.btn-del').forEach(b=>{
     b.addEventListener('click', (e)=>{
       confirmDeleteId = e.target.closest('.word-item').dataset.id;
@@ -774,6 +830,7 @@ function markResult(w, ok){
   w.box = box;
   w.lastReview = Date.now();
   saveWords(words);
+  noteDay(1, ok?1:0);
 }
 
 function renderQuiz(){
@@ -815,6 +872,7 @@ function renderQuiz(){
     `;
     if(!s.revealed){
       document.getElementById('fc-reveal').addEventListener('click', ()=>{ s.revealed = true; renderQuiz(); });
+      speak(w.it);
     }else{
       document.getElementById('fc-yes').addEventListener('click', ()=>{ markResult(w,true); s.correct++; nextCard(); });
       document.getElementById('fc-no').addEventListener('click', ()=>{ markResult(w,false); nextCard(); });
@@ -867,7 +925,7 @@ function renderQuiz(){
       if(s.revealed) return;
       s.revealed = true;
       const val = inputEl.value.trim().toLowerCase();
-      const ok = val && (val === w.fr.trim().toLowerCase());
+      const ok = val && w.fr.split(/[\/,(]/).concat(w.fr).some(a => norm(a) && norm(a) === norm(val));
       document.getElementById('write-feedback').innerHTML = ok
         ? `<div class="example" style="color:var(--accent)">✅ Correct !</div>`
         : `<div class="example" style="color:var(--danger)">❌ Réponse : <b>${escapeHtml(w.fr)}</b></div>`;
@@ -890,9 +948,31 @@ function nextCard(){
 /* ---------- Chat IA (Gemini) ---------- */
 const GEMINI_KEY_STORE = "italiano_mio_gemini_key";
 const CHAT_HISTORY_STORE = "italiano_mio_chat_v1";
-const GEMINI_MODEL = "gemini-2.0-flash";
+const GEMINI_MODELS = ["gemini-flash-latest","gemini-3-flash-preview","gemini-flash-lite-latest","gemini-2.5-flash"];
 
-function getApiKey(){ return localStorage.getItem(GEMINI_KEY_STORE) || ''; }
+function getApiKey(){
+  let k = localStorage.getItem(GEMINI_KEY_STORE) || '';
+  if(!k){ try{ k = JSON.parse(localStorage.getItem('vie:reglages')||'{}').geminiKey || ''; }catch(e){} }
+  return k;
+}
+async function gemini(contents, opts){
+  opts = opts || {};
+  let err = 'Pas de réponse.';
+  for(const model of GEMINI_MODELS){
+    const body = { contents, generationConfig:{ temperature:0.7, maxOutputTokens:8192 } };
+    if(opts.system) body.system_instruction = { parts:[{ text: opts.system }] };
+    if(opts.json) body.generationConfig.responseMimeType = 'application/json';
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent', {
+      method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key': getApiKey() }, body: JSON.stringify(body) });
+    if(res.status===400 || res.status===403) throw new Error('Clé API invalide ou refusée.');
+    if(!res.ok){ err = res.status===429 ? 'Limite gratuite atteinte, réessaie plus tard.' : 'Erreur du service ('+res.status+')'; continue; }
+    const data = await res.json();
+    const t = ((((data.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('').trim();
+    if(t) return t;
+  }
+  throw new Error(err);
+}
+function parseJson(t){ try{ return JSON.parse(t.slice(t.search(/[\[{]/), Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'))+1)); }catch(e){ return null; } }
 function setApiKey(k){ localStorage.setItem(GEMINI_KEY_STORE, k); }
 
 function loadChatHistory(){
@@ -975,7 +1055,8 @@ function buildSystemPrompt(){
 
   const vocab = words.slice(0, 25).map(w => w.it + " = " + w.fr).join(", ");
 
-  return "Tu es un professeur d'italien sympathique et patient qui discute avec un(e) élève francophone pour l'entraîner à l'oral/écrit. " +
+  const sc = SITU.find(x=>x.id===situ);
+  return (sc && sc.id!=='libre' ? "Joue le rôle suivant et reste dedans : " + sc.role + ". " : "") + "Tu es un professeur d'italien sympathique et patient qui discute avec un(e) élève francophone pour l'entraîner à l'oral/écrit. " +
     "Niveau de l'élève : " + levelText + ". " +
     "Règles : réponds toujours principalement en italien (adapté au niveau), tiens une vraie conversation naturelle (pose des questions, réagis). " +
     "Si l'élève écrit en italien avec des fautes (grammaire, conjugaison, accord, mot mal choisi), corrige-le d'abord brièvement entre crochets, par exemple : [Correction : \"...\" → \"...\"], puis continue la conversation normalement. " +
@@ -1007,28 +1088,7 @@ async function sendChatMessage(){
       parts: [{ text: m.text }]
     }));
 
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey);
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: buildSystemPrompt() }] },
-        contents: contents,
-        generationConfig: { temperature: 0.7, maxOutputTokens: 300 }
-      })
-    });
-
-    if(!res.ok){
-      if(res.status === 400 || res.status === 403){
-        throw new Error('Clé API invalide ou refusée.');
-      }
-      throw new Error('Erreur du service (' + res.status + ')');
-    }
-    const data = await res.json();
-    const reply = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
-      data.candidates[0].content.parts && data.candidates[0].content.parts[0]
-      ? data.candidates[0].content.parts[0].text
-      : null;
+    const reply = await gemini(contents, { system: buildSystemPrompt() });
 
     document.getElementById('pending-msg').remove();
 
@@ -1036,6 +1096,8 @@ async function sendChatMessage(){
       chatHistory.push({ role:'ai', text: "(Pas de réponse reçue, réessaie.)" });
     }else{
       chatHistory.push({ role:'ai', text: reply.trim() });
+      noteDay(1,0);
+      speak(reply.replace(/\[[^\]]*\]|\([^)]*\)/g,''));
     }
     saveChatHistory(chatHistory);
     renderChat();
@@ -1053,6 +1115,169 @@ async function sendChatMessage(){
 document.getElementById('btn-chat-send').addEventListener('click', sendChatMessage);
 chatInput.addEventListener('keydown', e=>{ if(e.key==='Enter') sendChatMessage(); });
 
+const BASE=[
+['Base','Ciao, come stai?','Salut, ça va ?','Ciao Marco, come stai? — Bene, grazie!'],['Base','Piacere','Enchanté','Piacere, sono Matteo.'],['Base','Grazie mille','Merci beaucoup',''],['Base','Prego','Je t\'en prie / de rien',''],['Base','Scusa / Scusi','Pardon (tu / vous)','Scusi, dov\'è la metro?'],['Base','Non ho capito','Je n\'ai pas compris','Scusa, non ho capito, puoi ripetere?'],['Base','Puoi parlare più piano?','Tu peux parler plus lentement ?',''],['Base','Come si dice … in italiano?','Comment on dit … en italien ?',''],['Base','Va bene','D\'accord',''],['Base','Dai!','Allez ! / Vas-y !','Dai, andiamo!'],['Base','Boh','Aucune idée',''],['Base','Magari','Peut-être / j\'aimerais bien','Magari domani.'],['Base','Allora','Alors / donc',''],['Base','Figurati','Pas de souci / de rien',''],['Base','Che figata!','Trop bien !',''],
+['Bar','Un caffè, per favore','Un expresso, s\'il te plaît',''],['Bar','Un cappuccino e un cornetto','Un cappuccino et un croissant',''],['Bar','Quanto costa?','Combien ça coûte ?',''],['Bar','Il conto, per favore','L\'addition, s\'il vous plaît',''],['Bar','Si può pagare con la carta?','On peut payer par carte ?',''],['Bar','Facciamo un aperitivo?','On fait un apéro ?','Facciamo un aperitivo ai Navigli stasera?'],['Bar','Uno spritz, grazie','Un spritz, merci',''],['Bar','Da asporto','À emporter',''],['Bar','Acqua naturale / frizzante','Eau plate / gazeuse',''],['Bar','C\'è qualcosa di vegetariano?','Il y a quelque chose de végétarien ?',''],['Bar','Cosa mi consiglia?','Qu\'est-ce que vous me conseillez ?',''],['Bar','Buonissimo!','Délicieux !',''],
+['Transport','Dov\'è la fermata della metro?','Où est l\'arrêt de métro ?',''],['Transport','Un biglietto, per favore','Un ticket, s\'il vous plaît',''],['Transport','L\'abbonamento mensile','L\'abonnement mensuel','Vorrei fare l\'abbonamento mensile per studenti.'],['Transport','Quale linea va a Piola?','Quelle ligne va à Piola ?','La linea verde, M2.'],['Transport','Scendo alla prossima','Je descends au prochain arrêt',''],['Transport','È in ritardo','Il est en retard','Il treno è in ritardo di venti minuti.'],['Transport','Il binario','Le quai (gare)','Il treno parte dal binario 12.'],['Transport','Andata e ritorno','Aller-retour',''],['Transport','Lo sciopero','La grève','Domani c\'è sciopero dei mezzi.'],['Transport','A piedi','À pied',''],
+['Polimi','La lezione','Le cours',''],['Polimi','L\'aula','La salle de cours','In che aula è la lezione?'],['Polimi','Il professore / la professoressa','Le / la professeur(e)',''],['Polimi','L\'esame','L\'examen','Quando è l\'esame?'],['Polimi','Gli appunti','Les notes de cours','Mi passi gli appunti?'],['Polimi','La scadenza','La date limite',''],['Polimi','Il ricevimento','Les heures de permanence (prof)',''],['Polimi','Iscriversi','S\'inscrire','Devo iscrivermi all\'esame online.'],['Polimi','Il gruppo di lavoro','Le groupe de travail',''],['Polimi','La mensa','Le resto universitaire',''],['Polimi','Studiare in biblioteca','Étudier à la bibliothèque',''],['Polimi','Il voto','La note','Ho preso 28 su 30!'],
+['Courses','Il supermercato','Le supermarché',''],['Courses','Un etto di prosciutto','100 g de jambon',''],['Courses','Il petto di pollo','Le blanc de poulet',''],['Courses','Le uova','Les œufs',''],['Courses','Lo yogurt greco','Le yaourt grec',''],['Courses','Il sacchetto','Le sac',''],['Courses','Lo scontrino','Le ticket de caisse',''],['Courses','In offerta','En promo',''],['Courses','Il mercato','Le marché',''],
+['Appart','L\'affitto','Le loyer','L\'affitto è di 650 euro al mese.'],['Appart','Il coinquilino','Le colocataire',''],['Appart','Le bollette','Les factures (eau, gaz…)','Le bollette sono incluse?'],['Appart','La lavatrice','La machine à laver',''],['Appart','Non funziona','Ça ne marche pas','Il riscaldamento non funziona.'],['Appart','Il padrone di casa','Le propriétaire',''],['Appart','Il contratto','Le contrat',''],['Appart','Fare la spesa','Faire les courses',''],
+['Soirée','Che fai stasera?','Tu fais quoi ce soir ?',''],['Soirée','Ci vediamo dopo','On se voit plus tard',''],['Soirée','Andiamo a ballare','Allons danser',''],['Soirée','Sono stanco morto','Je suis mort de fatigue',''],['Soirée','Mi piace un sacco','J\'adore',''],['Soirée','Di dove sei?','Tu viens d\'où ?','Sono belga, di Bruxelles.'],['Soirée','Sono in Erasmus','Je suis en Erasmus','Sono in Erasmus al Politecnico.'],['Soirée','Mi dai il tuo numero?','Tu me donnes ton numéro ?',''],['Soirée','Che ne pensi?','Qu\'est-ce que tu en penses ?',''],
+['Sport','La palestra','La salle de sport',''],['Sport','Allenarsi','S\'entraîner','Mi alleno quattro volte a settimana.'],['Sport','Correre','Courir','Vado a correre al parco Sempione.'],['Sport','Il pugilato / la kickboxing','La boxe / le kick boxing',''],['Sport','Sono distrutto','Je suis épuisé',''],['Sport','Lo spogliatoio','Le vestiaire',''],
+['Urgence','Aiuto!','À l\'aide !',''],['Urgence','Mi sento male','Je ne me sens pas bien',''],['Urgence','La farmacia','La pharmacie',''],['Urgence','Ho perso il portafoglio','J\'ai perdu mon portefeuille',''],['Urgence','Chiamate un\'ambulanza','Appelez une ambulance',''],['Urgence','Il pronto soccorso','Les urgences (hôpital)',''],
+['Grammaire','Io sono / tu sei / lui è','Je suis / tu es / il est',''],['Grammaire','Io ho / tu hai / lui ha','J\'ai / tu as / il a',''],['Grammaire','Vorrei…','Je voudrais…','Vorrei un tavolo per due.'],['Grammaire','Posso…?','Je peux… ?','Posso entrare?'],['Grammaire','Devo…','Je dois…','Devo andare.'],['Grammaire','C\'è / ci sono','Il y a (sing. / plur.)',''],['Grammaire','Ieri / oggi / domani','Hier / aujourd\'hui / demain',''],['Grammaire','Prima / dopo','Avant / après',''],['Grammaire','Perché?','Pourquoi ? / parce que',''],['Grammaire','Quando?','Quand ?',''],
+['Faux amis','Burro','Beurre (pas « bureau »)',''],['Faux amis','Camera','Chambre (pas « caméra »)',''],['Faux amis','Salire','Monter (pas « salir »)',''],['Faux amis','Guardare','Regarder (pas « garder »)',''],['Faux amis','Fermare','Arrêter (pas « fermer »)','Si ferma qui il tram?'],['Faux amis','Annoiarsi','S\'ennuyer',''],
+];
+const SITU=[
+ {id:'libre',t:'💬 Discussion libre',role:'professeur d\'italien sympathique qui discute de tout (sa vie à Milan, le sport, les études, les sorties)',start:'Ciao Matteo! Di cosa vuoi parlare oggi?',model:[]},
+ {id:'bar',t:'☕ Au bar le matin',role:'barista milanese simpatico in un bar vicino al Politecnico',start:'Buongiorno! Cosa ti preparo?',model:[['Buongiorno! Cosa ti preparo?','Un cappuccino e un cornetto, per favore.'],['Vuoto o alla crema?','Alla crema, grazie. Quanto viene?'],['Tre euro e venti.','Ecco a lei. Buona giornata!']]},
+ {id:'metro',t:'🚇 Acheter un abonnement ATM',role:'impiegato dell\'ATM allo sportello della metro di Milano',start:'Salve, mi dica.',model:[['Salve, mi dica.','Buongiorno, vorrei fare l\'abbonamento mensile per studenti.'],['Ha la tessera e un documento?','Sì, ecco il passaporto.'],['Perfetto, sono 22 euro.','Posso pagare con la carta?']]},
+ {id:'coloc',t:'🏠 Premier jour avec le coloc',role:'coinquilino italiano di 23 anni, simpatico, che fa ingegneria',start:'Ehi, ciao! Tu sei il nuovo coinquilino? Io sono Luca.',model:[['Ehi, ciao! Tu sei il nuovo coinquilino?','Sì, piacere! Sono Matteo, sono belga.'],['Che studi?','Faccio economia, sono in Erasmus al Politecnico.'],['Figo! Stasera aperitivo?','Volentieri! A che ora?']]},
+ {id:'prof',t:'🎓 Parler au professeur',role:'professoressa del Politecnico di Milano durante il ricevimento, gentile ma formale',start:'Buongiorno, si accomodi. Come posso aiutarla?',model:[['Buongiorno, come posso aiutarla?','Buongiorno professoressa, sono uno studente Erasmus.'],['Mi dica.','Vorrei sapere se l\'esame si può fare in inglese.'],['Sì, nessun problema.','Grazie mille, molto gentile.']]},
+ {id:'palestra',t:'🥊 S\'inscrire à la salle de boxe',role:'istruttore di una palestra di kickboxing a Milano',start:'Ciao! Sei qui per una prova gratuita?',model:[['Ciao! Sei qui per una prova?','Sì, faccio kickboxing da due anni.'],['Ottimo! Quante volte vuoi allenarti?','Tre volte a settimana, se possibile.'],['Il mensile costa 60 euro.','C\'è uno sconto per studenti?']]},
+ {id:'medico',t:'💊 À la pharmacie',role:'farmacista a Milano',start:'Buongiorno, cosa le serve?',model:[['Buongiorno, cosa le serve?','Ho mal di gola e un po\' di febbre.'],['Da quanto tempo?','Da ieri sera.'],['Le do questo, due volte al giorno.','Grazie, quanto le devo?']]},
+];
+const MISSIONS=[['Prononciation, 20 phrases de survie, essere et avere','Commande un caffè al banco, entièrement en italien.'],['Nombres, heure, se déplacer, andare','Demande un prix, puis ton chemin.'],['Verbes en -are, nourriture, commander au restaurant','Fais un repas entier en italien.'],['Passé composé, participes irréguliers','Demande à quelqu\'un : « Cosa hai fatto nel weekend ? »'],['Futur, modaux, vie étudiante et administration','Propose quelque chose avec « Ti va di… ? »'],['Pronoms, fusions de l\'oral, italien parlé','Dis « Come ? » au lieu de hocher la tête.']];
+
+/* ---------- Voix ---------- */
+let itVoice = null;
+function voices(){ const v = speechSynthesis.getVoices(); itVoice = v.find(x=>/it[-_]IT/i.test(x.lang)&&/google|alice|luca|federica/i.test(x.name)) || v.find(x=>/^it/i.test(x.lang)) || null; }
+if(window.speechSynthesis){ voices(); speechSynthesis.onvoiceschanged = voices; }
+function speak(t, rate){ if(!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/\s*\/\s*/g,', ')); u.lang='it-IT'; if(itVoice) u.voice=itVoice; u.rate=rate||0.95; speechSynthesis.speak(u); }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listen(){ return new Promise((res,rej)=>{ if(!SR) return rej(new Error('Micro non disponible dans ce navigateur (essaie Chrome).')); const r = new SR(); r.lang='it-IT'; r.maxAlternatives=3; r.onresult = e=>res([...e.results[0]].map(a=>a.transcript)); r.onerror = e=>rej(new Error(e.error==='not-allowed'?'Autorise le micro.':"Je n'ai rien entendu.")); r.start(); }); }
+function norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+
+/* ---------- Jours travaillés (partagés avec Ma vie : calendrier et second cerveau) ---------- */
+const DAYS_STORE = 'italiano_mio_days_v1';
+function dayKey(d){ d = d || new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function readJson(k, def){ try{ return JSON.parse(localStorage.getItem(k)) || def; }catch(e){ return def; } }
+function allDays(){ const d = readJson('vie:italien:sessions', {}); const mine = readJson(DAYS_STORE, {}); for(const k in mine){ d[k] = { date:k, n: Math.max(mine[k].n||0, (d[k]||{}).n||0), bons: Math.max(mine[k].bons||0, (d[k]||{}).bons||0) }; } return d; }
+function noteDay(n, bons){
+  const k = dayKey(), d = allDays(), x = d[k] || { date:k, n:0, bons:0 };
+  x.n = (x.n||0)+n; x.bons = (x.bons||0)+bons; d[k] = x;
+  const mine = readJson(DAYS_STORE, {}); mine[k] = x; localStorage.setItem(DAYS_STORE, JSON.stringify(mine));
+  localStorage.setItem('vie:italien:sessions', JSON.stringify(d));
+}
+let calShift = 0;
+function renderCal(){
+  const d = allDays(), now = new Date(), m = new Date(now.getFullYear(), now.getMonth()+calShift, 1);
+  const n = new Date(m.getFullYear(), m.getMonth()+1, 0).getDate(), dec = (m.getDay()+6)%7;
+  let cells = ['L','M','M','J','V','S','D'].map(x=>'<span>'+x+'</span>').join('') + '<span></span>'.repeat(dec), done = 0;
+  for(let i=1;i<=n;i++){ const k = dayKey(new Date(m.getFullYear(), m.getMonth(), i)); const ok = d[k] && d[k].n; if(ok) done++; cells += '<i class="'+(ok?'done':'')+(k===dayKey()?' now':'')+'" title="'+(ok?d[k].n+' exercices':'')+'">'+i+'</i>'; }
+  document.getElementById('cal').innerHTML = '<div class="row" style="align-items:center;margin-bottom:8px"><button class="btn ghost small" id="cal-prev" style="flex:0 0 auto">←</button><b style="text-align:center">'+m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())+' · '+done+' j</b><button class="btn ghost small" id="cal-next" style="flex:0 0 auto">→</button></div><div class="cal">'+cells+'</div>';
+  document.getElementById('cal-prev').onclick = ()=>{ calShift--; renderCal(); };
+  document.getElementById('cal-next').onclick = ()=>{ calShift++; renderCal(); };
+}
+
+/* ---------- Accueil ---------- */
+function renderHome(){
+  const d = allDays(); let streak = 0; const x = new Date();
+  if(!(d[dayKey(x)]||{}).n) x.setDate(x.getDate()-1);
+  while((d[dayKey(x)]||{}).n){ streak++; x.setDate(x.getDate()-1); }
+  document.getElementById('h-due').textContent = words.filter(isDue).length;
+  document.getElementById('h-streak').textContent = streak;
+  document.getElementById('h-today').textContent = (d[dayKey()]||{}).n || 0;
+  const num = Math.floor(Date.parse(dayKey())/864e5);
+  const ph = BASE.filter(b=>b[3]); const b = ph[num % ph.length];
+  document.getElementById('day').innerHTML = '<div style="font-size:12px;color:var(--muted)">Phrase du jour</div><div class="word-it">'+escapeHtml(b[3])+'</div><div class="word-fr">'+escapeHtml(b[1])+' = '+escapeHtml(b[2])+'</div><button class="btn secondary small" id="day-say" style="margin-top:8px">🔊 Écouter</button>';
+  document.getElementById('day-say').onclick = ()=>speak(b[3]);
+  const ms = MISSIONS[num % MISSIONS.length];
+  document.getElementById('mission').innerHTML = '<div style="font-size:12px;color:var(--muted)">Mission du jour</div><div style="font-weight:600;margin:4px 0">'+escapeHtml(ms[1])+'</div><div style="font-size:13px;color:var(--muted)">Révise : '+escapeHtml(ms[0])+'.</div>';
+  renderCal();
+}
+
+/* ---------- Thèmes, pack Milan, mots par l'IA ---------- */
+let theme = 'Tout';
+function renderThemes(){
+  const list = ['Tout', ...new Set(words.map(w=>w.theme||'Mes mots'))];
+  if(!list.includes(theme)) theme = 'Tout';
+  const el = document.getElementById('themes');
+  el.innerHTML = list.length>2 ? list.map(t=>'<button class="chip'+(t===theme?' on':'')+'" data-th="'+escapeHtml(t)+'">'+escapeHtml(t)+'</button>').join('') : '';
+  el.onclick = e=>{ const c = e.target.closest('[data-th]'); if(c){ theme = c.dataset.th; renderList(); } };
+}
+function addWords(list, th){
+  const have = new Set(words.map(w=>norm(w.it))); let n = 0;
+  for(const x of list){ if(!x.it || !x.fr || have.has(norm(x.it))) continue; have.add(norm(x.it)); words.push({ id:uid(), it:x.it, fr:x.fr, ex:x.ex||'', exFr:x.exFr||'', theme:th||x.theme, box:0, lastReview:0, createdAt:Date.now() }); n++; }
+  saveWords(words); return n;
+}
+document.getElementById('btn-pack').addEventListener('click', ()=>{
+  const n = addWords(BASE.map(b=>({ theme:b[0], it:b[1], fr:b[2], ex:b[3] })));
+  renderList(); toast(n ? n+' mots ajoutés ✓' : 'Le pack est déjà là');
+});
+document.getElementById('btn-gen').addEventListener('click', async ()=>{
+  const th = document.getElementById('gen-theme').value.trim(), st = document.getElementById('gen-status'), btn = document.getElementById('btn-gen');
+  if(!th){ st.textContent = 'Écris un thème.'; return; }
+  if(!getApiKey()){ st.textContent = "Ajoute ta clé Gemini dans l'onglet Discuter."; return; }
+  st.textContent = 'Je prépare 15 mots…'; btn.disabled = true;
+  try{
+    const j = parseJson(await gemini([{role:'user',parts:[{text:'15 mots ou expressions italiennes utiles sur le thème "'+th+'" pour un étudiant francophone à Milan. JSON : [{"it":"","fr":"","ex":"phrase courte en italien"}]'}]}], {json:true}));
+    const n = addWords(j||[], th[0].toUpperCase()+th.slice(1));
+    st.textContent = n+' mots ajoutés ✓'; renderList();
+  }catch(e){ st.textContent = e.message; }
+  btn.disabled = false;
+});
+
+/* ---------- Prononcer ---------- */
+let pCur = null;
+function pNext(){
+  const pool = words.length>5 ? words.map(w=>({it:w.ex||w.it, fr:w.ex?(w.exFr||''):w.fr})) : BASE.map(b=>({it:b[1], fr:b[2]}));
+  pCur = pool[Math.floor(Math.random()*pool.length)];
+  document.getElementById('p-it').textContent = pCur.it.replace(/\s*\/.*$/,'');
+  document.getElementById('p-fr').textContent = pCur.fr;
+  document.getElementById('p-res').textContent = '';
+}
+document.getElementById('p-next').addEventListener('click', pNext);
+document.getElementById('p-listen').addEventListener('click', ()=>speak(document.getElementById('p-it').textContent));
+document.getElementById('p-slow').addEventListener('click', ()=>speak(document.getElementById('p-it').textContent, 0.65));
+document.getElementById('p-rec').addEventListener('click', async ()=>{
+  const out = document.getElementById('p-res'); out.textContent = '🎤 Parle…';
+  try{
+    const target = norm(document.getElementById('p-it').textContent).split(' ');
+    let best = ['',0];
+    for(const a of await listen()){ const set = new Set(norm(a).split(' ')); const p = target.filter(w=>set.has(w)).length/target.length; if(p>=best[1]) best=[a,p]; }
+    const p = Math.round(best[1]*100);
+    out.textContent = "J'ai compris : « "+best[0]+' » — '+p+' %'+(p>=80?' Perfetto !':p>=50?' Presque, réécoute.':' Réessaie lentement.');
+    if(p>=50) noteDay(1, p>=80?1:0);
+  }catch(e){ out.textContent = e.message; }
+});
+
+/* ---------- Situations et micro du chat ---------- */
+let situ = 'libre';
+const situsEl = document.getElementById('situs');
+function renderSitus(){ situsEl.innerHTML = SITU.map(x=>'<button class="chip'+(x.id===situ?' on':'')+'" data-s="'+x.id+'">'+escapeHtml(x.t)+'</button>').join(''); }
+situsEl.onclick = e=>{ const c = e.target.closest('[data-s]'); if(!c) return; situ = c.dataset.s; const sc = SITU.find(x=>x.id===situ); chatHistory = [{ role:'user', text:'Ciao!' }, { role:'ai', text: sc.start }]; saveChatHistory(chatHistory); renderSitus(); renderChat(); speak(sc.start); };
+renderSitus();
+document.getElementById('btn-mic').addEventListener('click', async ()=>{
+  chatInput.placeholder = '🎤 Parle…';
+  try{ chatInput.value = (await listen())[0]; chatInput.placeholder = 'Écris en italien (ou en français)...'; }catch(e){ chatInput.placeholder = e.message; }
+});
+
+/* ---------- Sauvegarde ---------- */
+document.getElementById('btn-export').addEventListener('click', ()=>{
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ words, days: allDays() }, null, 1)], { type:'application/json' }));
+  a.download = 'italiano-mio-'+dayKey()+'.json'; a.click();
+});
+document.getElementById('in-import').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return; e.target.value='';
+  try{
+    const j = JSON.parse(await f.text()); const list = Array.isArray(j) ? j : j.words; const have = new Set(words.map(w=>w.id));
+    let n = 0; for(const w of list){ if(w.it && w.fr && !have.has(w.id)){ words.push(w); n++; } }
+    saveWords(words); if(j.days){ const d = { ...j.days, ...readJson(DAYS_STORE,{}) }; localStorage.setItem(DAYS_STORE, JSON.stringify(d)); }
+    renderList(); renderHome(); toast(n+' mots importés ✓');
+  }catch(err){ toast('Fichier illisible'); }
+});
+
+/* ---------- Mots ajoutés dans Ma vie : repris une fois chacun ---------- */
+(function(){
+  const cards = readJson('vie:italien:cartes', {}), seen = new Set(readJson('italiano_mio_repris', []));
+  const list = [];
+  for(const [id,c] of Object.entries(cards)){ if(/^(b\d+$|im-)/.test(id) || seen.has(id)) continue; seen.add(id); list.push({ it:c.it, fr:c.fr, ex:c.ex, theme:c.theme }); }
+  if(list.length){ addWords(list); localStorage.setItem('italiano_mio_repris', JSON.stringify([...seen])); }
+})();
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+
 /* ---------- PWA ---------- */
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
@@ -1062,6 +1287,7 @@ if('serviceWorker' in navigator){
 
 /* ---------- init ---------- */
 renderList();
+renderHome();
 </script>
 </body>
 </html>
